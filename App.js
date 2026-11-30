@@ -20,22 +20,20 @@ import {
 // API
 const API_URL = 'https://rickandmortyapi.com/api/character';
 
-// IDENTIDADE VISUAL
-const C = {
-  background: '#07111D',
-  surface: '#10202E',
-  surface2: '#152A39',
-  surface3: '#1B3443',
-  border: '#254354',
-  text: '#F0FFF9',
-  muted: '#8DA7B5',
-  green: '#63F5C8',
-  cyan: '#65D9ED',
-  orange: '#FF9B69',
+// CORES
+const COLORS = {
+  background: '#0B1220',
+  surface: '#121D2D',
+  surfaceLight: '#1B2A3F',
+  border: '#293B52',
+  text: '#F4F7FC',
+  muted: '#98A7BE',
+  green: '#55D6A2',
+  blue: '#62C6F1',
   red: '#FF637D',
-  purple: '#A99AFF',
 };
 
+// FILTROS
 const FILTERS = [
   { label: 'Todos', value: 'all' },
   { label: 'Vivos', value: 'alive' },
@@ -43,6 +41,7 @@ const FILTERS = [
   { label: 'Desconhecidos', value: 'unknown' },
 ];
 
+// TRADUZ STATUS
 function translateStatus(status) {
   switch (status?.toLowerCase()) {
     case 'alive':
@@ -54,26 +53,16 @@ function translateStatus(status) {
   }
 }
 
+// COR DO STATUS
 function getStatusColor(status) {
   switch (status?.toLowerCase()) {
     case 'alive':
-      return C.green;
+      return COLORS.green;
     case 'dead':
-      return C.red;
+      return COLORS.red;
     default:
-      return C.orange;
+      return COLORS.muted;
   }
-}
-
-function InfoItem({ label, value }) {
-  return (
-    <View style={styles.infoItem}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>
-        {value || 'Não informado'}
-      </Text>
-    </View>
-  );
 }
 
 export default function App() {
@@ -85,7 +74,6 @@ export default function App() {
 
   const [error, setError] = useState('');
   const [nextPage, setNextPage] = useState(null);
-  const [totalCount, setTotalCount] = useState(0);
 
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
@@ -104,7 +92,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  // CONSULTAR API
+  // BUSCAR PERSONAGENS
   useEffect(() => {
     let active = true;
 
@@ -134,7 +122,6 @@ export default function App() {
           if (active) {
             setCharacters([]);
             setNextPage(null);
-            setTotalCount(0);
           }
           return;
         }
@@ -148,12 +135,11 @@ export default function App() {
         if (active) {
           setCharacters(data.results || []);
           setNextPage(data.info?.next || null);
-          setTotalCount(data.info?.count || 0);
         }
       } catch (err) {
         if (active) {
           setError(
-            err.message || 'Erro ao carregar personagens.'
+            err.message || 'Erro ao carregar os personagens.'
           );
         }
       } finally {
@@ -171,7 +157,7 @@ export default function App() {
     };
   }, [search, status, reloadKey]);
 
-  // CARREGAR MAIS
+  // CARREGAR MAIS PERSONAGENS
   async function loadMore() {
     if (!nextPage || loadingMore) {
       return;
@@ -185,7 +171,7 @@ export default function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error('Não foi possível carregar mais registros.');
+        throw new Error('Erro ao carregar mais personagens.');
       }
 
       setCharacters((previous) => [
@@ -201,14 +187,14 @@ export default function App() {
     }
   }
 
-  // ATUALIZAR
+  // ATUALIZAR LISTA
   function refreshList() {
     setRefreshing(true);
-    setReloadKey((previous) => previous + 1);
+    setReloadKey((value) => value + 1);
   }
 
-  // CARTÃO
-  function renderCharacter({ item }) {
+  // CARD DO PERSONAGEM
+  function renderCharacter({ item, index }) {
     return (
       <Pressable
         style={({ pressed }) => [
@@ -217,91 +203,66 @@ export default function App() {
         ]}
         onPress={() => setSelectedCharacter(item)}
       >
-        <View style={styles.imageContainer}>
-          <Image
-            source={{ uri: item.image }}
-            style={styles.characterImage}
-            resizeMode="cover"
-          />
-
-          <View style={styles.imageIndex}>
-            <Text style={styles.imageIndexText}>
-              ID_{String(item.id).padStart(4, '0')}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.imageStatus,
-              { backgroundColor: getStatusColor(item.status) },
-            ]}
-          >
-            <View style={styles.statusDot} />
-            <Text style={styles.imageStatusText}>
-              {translateStatus(item.status).toUpperCase()}
-            </Text>
-          </View>
-        </View>
+        <Image
+          source={{ uri: item.image }}
+          style={styles.characterImage}
+          resizeMode="cover"
+        />
 
         <View style={styles.characterInfo}>
-          <Text style={styles.targetLabel}>
-            DETECTED ORGANISM
+          <Text style={styles.characterNumber}>
+            PERSONAGEM #{index + 1}
           </Text>
 
           <Text style={styles.characterName} numberOfLines={2}>
             {item.name}
           </Text>
 
-          <View style={styles.characterDivider} />
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: getStatusColor(item.status) },
+              ]}
+            />
 
-          <Text style={styles.speciesLabel}>SPECIES</Text>
+            <Text style={styles.statusText}>
+              {translateStatus(item.status)}
+            </Text>
+          </View>
 
-          <Text style={styles.speciesValue} numberOfLines={1}>
+          <Text style={styles.speciesText} numberOfLines={1}>
             {item.species}
           </Text>
 
-          <View style={styles.locationRow}>
-            <Text style={styles.locationIcon}>⌖</Text>
-
-            <Text style={styles.locationText} numberOfLines={1}>
-              {item.location?.name || 'Desconhecida'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.cardFooter}>
-          <Text style={styles.cardFooterText}>
-            ANALYZE TARGET
+          <Text style={styles.genderText} numberOfLines={1}>
+            {item.gender}
           </Text>
 
-          <Text style={styles.cardFooterArrow}>↗</Text>
+          <Text style={styles.locationText} numberOfLines={2}>
+            {item.location?.name || 'Localização desconhecida'}
+          </Text>
         </View>
       </Pressable>
     );
   }
 
-  // ESTADOS DA TELA
+  // CARREGAMENTO, ERRO E LISTA VAZIA
   function renderMessage() {
     if (loading && characters.length === 0) {
       return (
         <View style={styles.messageContainer}>
-          <View style={styles.loadingOrb}>
-            <ActivityIndicator
-              size="large"
-              color={C.green}
-            />
-          </View>
-
-          <Text style={styles.messageCode}>
-            SCANNER INITIALIZATION
-          </Text>
+          <ActivityIndicator
+            size="large"
+            color={COLORS.green}
+          />
 
           <Text style={styles.messageTitle}>
-            Procurando sinais...
+            Explorando dimensões...
           </Text>
 
           <Text style={styles.messageDescription}>
-            Estabelecendo conexão com o multiverso.
+            Buscando personagens na API.
           </Text>
         </View>
       );
@@ -310,14 +271,10 @@ export default function App() {
     if (error && characters.length === 0) {
       return (
         <View style={styles.messageContainer}>
-          <Text style={styles.errorSymbol}>!</Text>
-
-          <Text style={styles.messageCode}>
-            CONNECTION LOST
-          </Text>
+          <Text style={styles.messageIcon}>!</Text>
 
           <Text style={styles.messageTitle}>
-            Sinal não localizado.
+            Ops! Algo deu errado.
           </Text>
 
           <Text style={styles.messageDescription}>
@@ -329,7 +286,7 @@ export default function App() {
             onPress={refreshList}
           >
             <Text style={styles.retryText}>
-              REINICIAR SCANNER ↗
+              Tentar novamente
             </Text>
           </Pressable>
         </View>
@@ -339,18 +296,14 @@ export default function App() {
     if (!loading && characters.length === 0) {
       return (
         <View style={styles.messageContainer}>
-          <Text style={styles.errorSymbol}>?</Text>
-
-          <Text style={styles.messageCode}>
-            NO MATCH FOUND
-          </Text>
+          <Text style={styles.messageIcon}>?</Text>
 
           <Text style={styles.messageTitle}>
-            Nenhum sinal encontrado.
+            Nenhum personagem encontrado.
           </Text>
 
           <Text style={styles.messageDescription}>
-            Experimente outro nome ou categoria.
+            Tente outro nome ou selecione outro filtro.
           </Text>
         </View>
       );
@@ -359,7 +312,7 @@ export default function App() {
     return null;
   }
 
-  // DETALHES
+  // DETALHES DO PERSONAGEM
   function renderDetail() {
     if (!selectedCharacter) {
       return null;
@@ -371,7 +324,7 @@ export default function App() {
       <Modal
         visible={!!selectedCharacter}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setSelectedCharacter(null)}
       >
         <View style={styles.modalBackground}>
@@ -381,114 +334,72 @@ export default function App() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.modalCard}>
-              <View style={styles.modalTop}>
-                <View>
-                  <Text style={styles.modalCode}>
-                    TARGET ANALYSIS
-                  </Text>
+              <Pressable
+                style={styles.closeButton}
+                onPress={() => setSelectedCharacter(null)}
+              >
+                <Text style={styles.closeText}>✕</Text>
+              </Pressable>
 
-                  <Text style={styles.modalId}>
-                    ID / {character.id}
-                  </Text>
-                </View>
-
-                <Pressable
-                  style={styles.closeButton}
-                  onPress={() => setSelectedCharacter(null)}
-                >
-                  <Text style={styles.closeText}>✕</Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.modalPortraitFrame}>
-                <Image
-                  source={{ uri: character.image }}
-                  style={styles.modalImage}
-                />
-
-                <View style={styles.portraitLabel}>
-                  <Text style={styles.portraitLabelText}>
-                    BIOMETRIC IMAGE
-                  </Text>
-                </View>
-              </View>
+              <Image
+                source={{ uri: character.image }}
+                style={styles.modalImage}
+              />
 
               <Text style={styles.modalName}>
-                {character.name.toUpperCase()}
+                {character.name}
               </Text>
 
               <View style={styles.modalStatus}>
                 <View
                   style={[
                     styles.statusDot,
-                    { backgroundColor: getStatusColor(character.status) },
+                    {
+                      backgroundColor: getStatusColor(character.status),
+                    },
                   ]}
                 />
 
                 <Text style={styles.modalStatusText}>
-                  {translateStatus(character.status).toUpperCase()}
+                  {translateStatus(character.status)}
                 </Text>
               </View>
 
-              <View style={styles.modalDivider} />
+              <View style={styles.detailDivider} />
 
-              <Text style={styles.sectionLabel}>
-                BIOLOGICAL DATA
+              <Text style={styles.detailText}>ESPÉCIE</Text>
+              <Text style={styles.detailValue}>
+                {character.species}
               </Text>
 
-              <InfoItem
-                label="ESPÉCIE"
-                value={character.species}
-              />
-
-              <InfoItem
-                label="GÊNERO"
-                value={character.gender}
-              />
-
-              <InfoItem
-                label="TIPO"
-                value={character.type || 'Não identificado'}
-              />
-
-              <View style={styles.modalDivider} />
-
-              <Text style={styles.sectionLabel}>
-                DIMENSIONAL COORDINATES
+              <Text style={styles.detailText}>GÊNERO</Text>
+              <Text style={styles.detailValue}>
+                {character.gender}
               </Text>
 
-              <InfoItem
-                label="ORIGEM"
-                value={character.origin?.name}
-              />
-
-              <InfoItem
-                label="LOCALIZAÇÃO"
-                value={character.location?.name}
-              />
-
-              <View style={styles.modalDivider} />
-
-              <Text style={styles.sectionLabel}>
-                APPEARANCE DATA
+              <Text style={styles.detailText}>ORIGEM</Text>
+              <Text style={styles.detailValue}>
+                {character.origin?.name || 'Desconhecida'}
               </Text>
 
-              <InfoItem
-                label="EPISÓDIOS"
-                value={String(character.episode?.length || 0)}
-              />
+              <Text style={styles.detailText}>
+                ÚLTIMA LOCALIZAÇÃO
+              </Text>
+              <Text style={styles.detailValue}>
+                {character.location?.name || 'Desconhecida'}
+              </Text>
 
-              <InfoItem
-                label="IDENTIFICADOR"
-                value={String(character.id)}
-              />
+              <Text style={styles.detailText}>EPISÓDIOS</Text>
+              <Text style={styles.detailValue}>
+                {character.episode?.length || 0}
+              </Text>
 
               <Pressable
                 style={styles.closeModalButton}
                 onPress={() => setSelectedCharacter(null)}
               >
                 <Text style={styles.closeModalText}>
-                  FECHAR ANÁLISE
+                  Voltar ao catálogo
                 </Text>
               </Pressable>
             </View>
@@ -501,96 +412,66 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar
-        backgroundColor={C.background}
+        backgroundColor={COLORS.background}
         barStyle="light-content"
       />
 
       {/* CABEÇALHO */}
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <View style={styles.brandLogo}>
-            <Text style={styles.brandLogoText}>R/M</Text>
+          <View style={styles.logo}>
+            <Text style={styles.logoText}>R&M</Text>
           </View>
 
           <View style={styles.brandInfo}>
             <Text style={styles.brandName}>
-              MULTIVERSE SCANNER
+              RICK & MORTY
             </Text>
 
             <Text style={styles.brandSubtitle}>
-              INTERDIMENSIONAL RESEARCH
+              DIMENSIONAL EXPLORER
             </Text>
           </View>
 
-          <View style={styles.connectionBadge}>
-            <View style={styles.connectionDot} />
+          <View style={styles.onlineBadge}>
+            <View style={styles.onlineDot} />
 
-            <Text style={styles.connectionText}>
-              ONLINE
+            <Text style={styles.onlineText}>
+              API
             </Text>
           </View>
         </View>
 
-        {/* PAINEL PRINCIPAL */}
-        <View style={styles.heroPanel}>
-          <View style={styles.decorCircle} />
-          <View style={styles.decorCircleSmall} />
+        {/* APRESENTAÇÃO */}
+        <View style={styles.introduction}>
+          <Text style={styles.eyebrow}>
+            MULTIVERSO · ARQUIVO CENTRAL
+          </Text>
 
-          <View style={styles.heroTopLine}>
-            <Text style={styles.heroCode}>
-              DIMENSIONAL FREQUENCY
+          {/* TÍTULO SEPARADO PARA EVITAR TEXTO ANINHADO */}
+          <View style={styles.titleBlock}>
+            <Text style={styles.title}>
+              Explore o
             </Text>
 
-            <Text style={styles.heroCodeValue}>
-              C-137
+            <Text style={styles.titleAccent}>
+              multiverso.
             </Text>
           </View>
 
-          <Text style={styles.heroTitle}>
-            LIFE FORMS
+          <Text style={styles.description}>
+            Descubra personagens, espécies e dimensões.
           </Text>
-
-          <Text style={styles.heroTitleAccent}>
-            DETECTED.
-          </Text>
-
-          <Text style={styles.heroDescription}>
-            Escaneamento de organismos e anomalias
-            identificadas pelo multiverso.
-          </Text>
-
-          <View style={styles.heroBottom}>
-            <View>
-              <Text style={styles.heroBottomLabel}>
-                DATABASE CONNECTION
-              </Text>
-
-              <Text style={styles.heroBottomValue}>
-                ESTABLISHED
-              </Text>
-            </View>
-
-            <View style={styles.signalBox}>
-              <View style={styles.signalBar} />
-              <View style={styles.signalBar} />
-              <View style={styles.signalBar} />
-              <View style={styles.signalBar} />
-              <View style={[styles.signalBar, styles.signalBarDim]} />
-              <View style={[styles.signalBar, styles.signalBarDim]} />
-            </View>
-          </View>
         </View>
 
         {/* PESQUISA */}
         <View style={styles.searchBox}>
-          <View style={styles.searchIconBox}>
-            <Text style={styles.searchIcon}>⌕</Text>
-          </View>
+          <Text style={styles.searchIcon}>⌕</Text>
 
           <TextInput
             style={styles.searchInput}
-            placeholder="Procurar organismo..."
-            placeholderTextColor={C.muted}
+            placeholder="Buscar personagem..."
+            placeholderTextColor={COLORS.muted}
             value={searchText}
             onChangeText={setSearchText}
             returnKeyType="search"
@@ -598,27 +479,20 @@ export default function App() {
           />
 
           {searchText.length > 0 && (
-            <Pressable onPress={() => setSearchText('')}>
+            <Pressable
+              onPress={() => setSearchText('')}
+            >
               <Text style={styles.clearSearch}>✕</Text>
             </Pressable>
           )}
         </View>
 
         {/* FILTROS */}
-        <View style={styles.filterHeading}>
-          <Text style={styles.filterHeadingText}>
-            CLASSIFICATION SYSTEM
-          </Text>
-
-          <Text style={styles.filterHeadingRight}>
-            STATUS FILTER
-          </Text>
-        </View>
-
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterList}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filterContent}
           keyboardShouldPersistTaps="handled"
         >
           {FILTERS.map((filter) => {
@@ -630,65 +504,54 @@ export default function App() {
                 onPress={() => setStatus(filter.value)}
                 style={[
                   styles.filterButton,
-                  selected && styles.filterButtonActive,
+                  selected && styles.filterSelected,
                 ]}
               >
                 <Text
                   style={[
                     styles.filterText,
-                    selected && styles.filterTextActive,
+                    selected && styles.filterTextSelected,
                   ]}
                 >
-                  {filter.label.toUpperCase()}
+                  {filter.label}
                 </Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
-        {/* CONTADORES */}
-        <View style={styles.catalogHeader}>
+        {/* CONTAGEM */}
+        <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.catalogTitle}>
-              FORMAS DE VIDA
+            <Text style={styles.sectionTitle}>
+              Personagens
             </Text>
 
-            <Text style={styles.catalogSubtitle}>
-              DETECTED ORGANISMS DATABASE
+            <Text style={styles.sectionSubtitle}>
+              DADOS DA API
             </Text>
           </View>
 
           <View style={styles.counter}>
-            <Text style={styles.counterNumber}>
+            <Text style={styles.counterValue}>
               {characters.length}
             </Text>
 
             <Text style={styles.counterLabel}>
-              / {totalCount}
+              EXIBIDOS
             </Text>
           </View>
         </View>
       </View>
 
-      {/* ERRO DE PAGINAÇÃO */}
+      {/* ERRO DURANTE PAGINAÇÃO */}
       {error && characters.length > 0 && (
         <Text style={styles.warning}>
           {error}
         </Text>
       )}
 
-      {/* INDICADOR DE ATUALIZAÇÃO */}
-      {loading && characters.length > 0 && (
-        <View style={styles.inlineLoading}>
-          <ActivityIndicator size="small" color={C.green} />
-
-          <Text style={styles.inlineLoadingText}>
-            Atualizando sinais...
-          </Text>
-        </View>
-      )}
-
-      {/* LISTAGEM */}
+      {/* LISTA DE PERSONAGENS */}
       {renderMessage() || (
         <FlatList
           data={characters}
@@ -703,8 +566,8 @@ export default function App() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refreshList}
-              tintColor={C.green}
-              colors={[C.green]}
+              tintColor={COLORS.green}
+              colors={[COLORS.green]}
             />
           }
           ListFooterComponent={
@@ -715,75 +578,65 @@ export default function App() {
                 disabled={loadingMore}
               >
                 {loadingMore ? (
-                  <ActivityIndicator color={C.background} />
+                  <ActivityIndicator color="#0B1220" />
                 ) : (
-                  <>
-                    <Text style={styles.loadMoreText}>
-                      ESCANEAR MAIS ORGANISMOS
-                    </Text>
-
-                    <Text style={styles.loadMoreArrow}>↓</Text>
-                  </>
+                  <Text style={styles.loadMoreText}>
+                    Carregar mais personagens
+                  </Text>
                 )}
               </Pressable>
             ) : (
               <Text style={styles.footer}>
-                SCAN COMPLETE // END OF DATA
+                FIM DOS RESULTADOS
               </Text>
             )
           }
         />
       )}
 
+      {/* DETALHES */}
       {renderDetail()}
     </View>
   );
 }
 
-// ESTILOS
+// ESTILIZAÇÃO
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
-    width: '100%',
-    maxWidth: 760,
-    alignSelf: 'center',
-    backgroundColor: C.background,
+    backgroundColor: COLORS.background,
     paddingTop:
       Platform.OS === 'android'
         ? StatusBar.currentHeight || 24
         : Platform.OS === 'web'
-          ? 14
+          ? 15
           : 48,
   },
 
   // CABEÇALHO
   header: {
-    paddingHorizontal: 17,
-    paddingTop: 8,
+    paddingHorizontal: 19,
+    paddingTop: 9,
   },
 
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
   },
 
-  brandLogo: {
-    width: 43,
-    height: 43,
-    backgroundColor: C.green,
-    borderRadius: 12,
-    justifyContent: 'center',
+  logo: {
+    width: 47,
+    height: 47,
+    borderRadius: 14,
+    backgroundColor: COLORS.green,
     alignItems: 'center',
-    transform: [{ rotate: '-4deg' }],
+    justifyContent: 'center',
   },
 
-  brandLogoText: {
-    color: C.background,
-    fontSize: 13,
+  logoText: {
+    color: COLORS.background,
+    fontSize: 16,
     fontWeight: '900',
-    letterSpacing: -1,
   },
 
   brandInfo: {
@@ -792,303 +645,192 @@ const styles = StyleSheet.create({
   },
 
   brandName: {
-    color: C.text,
-    fontSize: 11,
+    color: COLORS.text,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 1.4,
+    letterSpacing: 2,
   },
 
   brandSubtitle: {
-    color: C.muted,
+    color: COLORS.muted,
     fontSize: 8,
-    letterSpacing: 1,
-    marginTop: 4,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginTop: 3,
   },
 
-  connectionBadge: {
+  onlineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.surface,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 5,
-    paddingHorizontal: 9,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+    paddingHorizontal: 10,
     paddingVertical: 7,
   },
 
-  connectionDot: {
+  onlineDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: C.green,
-    marginRight: 6,
+    backgroundColor: COLORS.green,
+    marginRight: 5,
   },
 
-  connectionText: {
-    color: C.green,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-
-  // PAINEL PRINCIPAL
-  heroPanel: {
-    backgroundColor: C.surface2,
-    borderWidth: 1,
-    borderColor: '#28505A',
-    borderRadius: 14,
-    padding: 17,
-    overflow: 'hidden',
-  },
-
-  decorCircle: {
-    position: 'absolute',
-    width: 165,
-    height: 165,
-    borderRadius: 90,
-    borderWidth: 1,
-    borderColor: 'rgba(99,245,200,0.20)',
-    right: -73,
-    top: -48,
-  },
-
-  decorCircleSmall: {
-    position: 'absolute',
-    width: 116,
-    height: 116,
-    borderRadius: 60,
-    borderWidth: 1,
-    borderColor: 'rgba(101,217,237,0.18)',
-    right: -47,
-    top: -24,
-  },
-
-  heroTopLine: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 17,
-  },
-
-  heroCode: {
-    color: C.green,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-  },
-
-  heroCodeValue: {
-    color: C.cyan,
+  onlineText: {
+    color: COLORS.muted,
     fontSize: 9,
     fontWeight: '900',
   },
 
-  heroTitle: {
-    color: C.text,
-    fontSize: 31,
-    lineHeight: 34,
-    fontWeight: '900',
-    letterSpacing: -0.8,
+  // APRESENTAÇÃO
+  introduction: {
+    paddingTop: 24,
+    paddingBottom: 19,
   },
 
-  heroTitleAccent: {
-    color: C.green,
-    fontSize: 35,
-    lineHeight: 40,
-    fontWeight: '900',
-    letterSpacing: -1.1,
-  },
-
-  heroDescription: {
-    color: '#B3C7D0',
-    fontSize: 11,
-    lineHeight: 17,
-    maxWidth: 270,
-    marginTop: 8,
-  },
-
-  heroBottom: {
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-    paddingTop: 12,
-    marginTop: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  heroBottomLabel: {
-    color: C.muted,
-    fontSize: 7,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  heroBottomValue: {
-    color: C.green,
+  eyebrow: {
+    color: COLORS.green,
     fontSize: 9,
     fontWeight: '900',
-    marginTop: 4,
+    letterSpacing: 2,
+    marginBottom: 10,
   },
 
-  signalBox: {
-    height: 23,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
+  titleBlock: {
+    alignItems: 'flex-start',
   },
 
-  signalBar: {
-    backgroundColor: C.green,
-    width: 4,
-    height: 20,
-    borderRadius: 2,
+  title: {
+    color: COLORS.text,
+    fontSize: 33,
+    lineHeight: 37,
+    fontWeight: '900',
+    letterSpacing: -1,
   },
 
-  signalBarDim: {
-    height: 9,
-    backgroundColor: C.cyan,
+  titleAccent: {
+    color: COLORS.green,
+    fontSize: 33,
+    lineHeight: 37,
+    fontWeight: '900',
+    letterSpacing: -1,
+  },
+
+  description: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 9,
   },
 
   // PESQUISA
   searchBox: {
+    height: 47,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 9,
-    height: 47,
-    paddingHorizontal: 10,
-    marginTop: 14,
-  },
-
-  searchIconBox: {
-    width: 27,
-    height: 27,
-    borderRadius: 6,
-    backgroundColor: C.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 9,
+    paddingHorizontal: 13,
   },
 
   searchIcon: {
-    color: C.green,
-    fontSize: 23,
-    lineHeight: 26,
+    color: COLORS.green,
+    fontSize: 25,
+    marginRight: 9,
   },
 
   searchInput: {
     flex: 1,
-    color: C.text,
+    color: COLORS.text,
     fontSize: 12,
     paddingVertical: 0,
   },
 
   clearSearch: {
-    color: C.muted,
+    color: COLORS.muted,
     fontSize: 15,
-    padding: 6,
+    padding: 5,
   },
 
   // FILTROS
-  filterHeading: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 15,
-    marginBottom: 9,
+  filterScroll: {
+    marginTop: 14,
+    marginBottom: 14,
   },
 
-  filterHeadingText: {
-    color: C.cyan,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-
-  filterHeadingRight: {
-    color: C.muted,
-    fontSize: 7,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  filterList: {
-    flexDirection: 'row',
-    paddingBottom: 13,
+  filterContent: {
+    gap: 8,
+    paddingRight: 5,
   },
 
   filterButton: {
-    backgroundColor: C.surface,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 6,
-    paddingHorizontal: 11,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    marginRight: 7,
   },
 
-  filterButtonActive: {
-    backgroundColor: C.green,
-    borderColor: C.green,
+  filterSelected: {
+    backgroundColor: COLORS.green,
+    borderColor: COLORS.green,
   },
 
   filterText: {
-    color: C.muted,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '800',
   },
 
-  filterTextActive: {
-    color: C.background,
+  filterTextSelected: {
+    color: COLORS.background,
   },
 
-  // CONTADOR
-  catalogHeader: {
+  // SEÇÃO
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: C.border,
+    borderTopColor: COLORS.border,
     paddingTop: 12,
     paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
 
-  catalogTitle: {
-    color: C.text,
-    fontSize: 15,
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 16,
     fontWeight: '900',
-    letterSpacing: -0.3,
   },
 
-  catalogSubtitle: {
-    color: C.muted,
-    fontSize: 7,
+  sectionSubtitle: {
+    color: COLORS.muted,
+    fontSize: 8,
     fontWeight: '800',
-    letterSpacing: 1,
-    marginTop: 4,
+    letterSpacing: 1.4,
+    marginTop: 3,
   },
 
   counter: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    backgroundColor: C.surface2,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 7,
+    alignItems: 'flex-end',
   },
 
-  counterNumber: {
-    color: C.green,
+  counterValue: {
+    color: COLORS.green,
     fontSize: 18,
     fontWeight: '900',
   },
 
   counterLabel: {
-    color: C.muted,
-    fontSize: 9,
+    color: COLORS.muted,
+    fontSize: 7,
     fontWeight: '800',
+    letterSpacing: 1,
   },
 
   // LISTA
@@ -1103,292 +845,171 @@ const styles = StyleSheet.create({
 
   // CARTÕES
   characterCard: {
-    width: '48.4%',
-    backgroundColor: C.surface,
+    width: '48.5%',
+    backgroundColor: COLORS.surface,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
+    borderColor: COLORS.border,
     overflow: 'hidden',
     marginBottom: 13,
   },
 
   cardPressed: {
-    opacity: 0.75,
-    transform: [{ scale: 0.985 }],
-  },
-
-  imageContainer: {
-    width: '100%',
-    aspectRatio: 1,
-    backgroundColor: C.surface3,
-    position: 'relative',
-    overflow: 'hidden',
+    opacity: 0.8,
   },
 
   characterImage: {
     width: '100%',
-    height: '100%',
-  },
-
-  imageIndex: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: 'rgba(7,17,29,0.90)',
-    borderWidth: 1,
-    borderColor: C.green,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    borderRadius: 5,
-  },
-
-  imageIndexText: {
-    color: C.green,
-    fontSize: 8,
-    fontWeight: '900',
-  },
-
-  imageStatus: {
-    position: 'absolute',
-    bottom: 8,
-    left: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-  },
-
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FFFFFF',
-    marginRight: 5,
-  },
-
-  imageStatusText: {
-    color: C.background,
-    fontSize: 8,
-    fontWeight: '900',
+    aspectRatio: 1,
+    backgroundColor: COLORS.surfaceLight,
   },
 
   characterInfo: {
     padding: 10,
   },
 
-  targetLabel: {
-    color: C.cyan,
-    fontSize: 7,
+  characterNumber: {
+    color: COLORS.green,
+    fontSize: 8,
     fontWeight: '900',
     letterSpacing: 1,
+    marginBottom: 5,
   },
 
   characterName: {
-    color: C.text,
+    color: COLORS.text,
     fontSize: 14,
-    lineHeight: 18,
     fontWeight: '900',
     minHeight: 36,
+    marginBottom: 5,
+  },
+
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    marginRight: 6,
+  },
+
+  statusText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+
+  speciesText: {
+    color: COLORS.blue,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+
+  genderText: {
+    color: COLORS.muted,
+    fontSize: 9,
     marginTop: 5,
   },
 
-  characterDivider: {
-    height: 1,
-    backgroundColor: C.border,
-    marginVertical: 8,
-  },
-
-  speciesLabel: {
-    color: C.muted,
-    fontSize: 7,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  speciesValue: {
-    color: C.green,
-    fontSize: 11,
-    fontWeight: '800',
-    marginTop: 3,
-  },
-
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-
-  locationIcon: {
-    color: C.orange,
-    fontSize: 13,
-    marginRight: 5,
-  },
-
   locationText: {
-    color: C.muted,
-    fontSize: 8,
-    flex: 1,
+    color: '#71849C',
+    fontSize: 9,
+    marginTop: 6,
   },
 
-  cardFooter: {
-    backgroundColor: C.surface3,
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-    paddingHorizontal: 9,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  cardFooterText: {
-    color: C.green,
-    fontSize: 7,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-
-  cardFooterArrow: {
-    color: C.cyan,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-
-  // MENSAGENS
+  // CARREGAMENTO E ERROS
   messageContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 30,
-  },
-
-  loadingOrb: {
-    width: 68,
-    height: 68,
-    borderRadius: 35,
-    backgroundColor: C.surface2,
-    borderWidth: 1,
-    borderColor: C.green,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 19,
-  },
-
-  errorSymbol: {
-    color: C.orange,
-    fontSize: 52,
-    fontWeight: '900',
-  },
-
-  messageCode: {
-    color: C.green,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: 9,
+    paddingHorizontal: 28,
   },
 
   messageTitle: {
-    color: C.text,
-    fontSize: 18,
+    color: COLORS.text,
+    fontSize: 17,
     fontWeight: '900',
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: 18,
   },
 
   messageDescription: {
-    color: C.muted,
+    color: COLORS.muted,
     fontSize: 12,
-    lineHeight: 19,
     textAlign: 'center',
+    lineHeight: 19,
     marginTop: 8,
   },
 
+  messageIcon: {
+    color: COLORS.red,
+    fontSize: 45,
+    fontWeight: '900',
+  },
+
   retryButton: {
-    backgroundColor: C.green,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 6,
-    marginTop: 22,
+    backgroundColor: COLORS.green,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 20,
   },
 
   retryText: {
-    color: C.background,
-    fontSize: 9,
+    color: COLORS.background,
+    fontSize: 12,
     fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-
-  inlineLoading: {
-    backgroundColor: C.surface,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  inlineLoadingText: {
-    color: C.green,
-    fontSize: 9,
-    marginLeft: 8,
   },
 
   warning: {
-    color: C.orange,
-    backgroundColor: C.surface2,
-    padding: 9,
-    textAlign: 'center',
+    color: COLORS.red,
     fontSize: 10,
+    textAlign: 'center',
+    marginHorizontal: 16,
+    marginBottom: 8,
   },
 
   // PAGINAÇÃO
   loadMoreButton: {
-    backgroundColor: C.green,
-    borderRadius: 7,
-    padding: 14,
+    backgroundColor: COLORS.green,
+    padding: 15,
+    borderRadius: 11,
+    alignItems: 'center',
     marginTop: 5,
     marginBottom: 12,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 
   loadMoreText: {
-    color: C.background,
-    fontSize: 9,
+    color: COLORS.background,
+    fontSize: 12,
     fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-
-  loadMoreArrow: {
-    color: C.background,
-    fontSize: 15,
-    marginLeft: 9,
   },
 
   footer: {
-    color: C.muted,
-    fontSize: 8,
+    color: COLORS.muted,
+    fontSize: 9,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     textAlign: 'center',
-    paddingVertical: 17,
+    paddingVertical: 16,
   },
 
-  // DETALHES
+  // MODAL
   modalBackground: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.86)',
+    backgroundColor: 'rgba(0,0,0,0.82)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
+    padding: 20,
   },
 
   modalScroll: {
     width: '100%',
-    maxWidth: 450,
-    maxHeight: '93%',
+    maxHeight: '90%',
   },
 
   modalScrollContent: {
@@ -1397,147 +1018,88 @@ const styles = StyleSheet.create({
   },
 
   modalCard: {
-    backgroundColor: C.surface,
+    width: '100%',
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 20,
     borderWidth: 1,
-    borderColor: C.green,
-    borderRadius: 13,
-    padding: 17,
-  },
-
-  modalTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    borderColor: COLORS.border,
     alignItems: 'center',
-    marginBottom: 13,
-  },
-
-  modalCode: {
-    color: C.green,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-  },
-
-  modalId: {
-    color: C.muted,
-    fontSize: 9,
-    marginTop: 4,
   },
 
   closeButton: {
-    width: 33,
-    height: 33,
-    borderRadius: 7,
-    backgroundColor: C.surface3,
-    justifyContent: 'center',
-    alignItems: 'center',
+    alignSelf: 'flex-end',
+    padding: 5,
   },
 
   closeText: {
-    color: C.text,
-    fontSize: 15,
+    color: COLORS.muted,
+    fontSize: 19,
     fontWeight: '900',
-  },
-
-  modalPortraitFrame: {
-    borderWidth: 1,
-    borderColor: C.green,
-    borderRadius: 9,
-    overflow: 'hidden',
-    alignSelf: 'center',
-    position: 'relative',
   },
 
   modalImage: {
-    width: 150,
-    height: 150,
-  },
-
-  portraitLabel: {
-    backgroundColor: 'rgba(7,17,29,0.9)',
-    padding: 6,
-  },
-
-  portraitLabelText: {
-    color: C.green,
-    fontSize: 7,
-    textAlign: 'center',
-    fontWeight: '900',
-    letterSpacing: 1,
+    width: 135,
+    height: 135,
+    borderRadius: 18,
+    marginTop: 4,
   },
 
   modalName: {
-    color: C.text,
-    textAlign: 'center',
+    color: COLORS.text,
     fontSize: 21,
     fontWeight: '900',
-    marginTop: 14,
+    marginTop: 13,
+    textAlign: 'center',
   },
 
   modalStatus: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 9,
+    marginTop: 8,
   },
 
   modalStatusText: {
-    color: C.green,
-    fontSize: 9,
-    fontWeight: '900',
-    marginLeft: 5,
-  },
-
-  modalDivider: {
-    height: 1,
-    backgroundColor: C.border,
-    marginVertical: 16,
-  },
-
-  sectionLabel: {
-    color: C.cyan,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    marginBottom: 7,
-  },
-
-  infoItem: {
-    paddingVertical: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-
-  infoLabel: {
-    color: C.muted,
-    fontSize: 9,
-    fontWeight: '800',
-    width: '42%',
-  },
-
-  infoValue: {
-    color: C.text,
-    fontSize: 10,
+    color: COLORS.muted,
+    fontSize: 11,
     fontWeight: '700',
-    width: '56%',
-    textAlign: 'right',
+  },
+
+  detailDivider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: 15,
+  },
+
+  detailText: {
+    alignSelf: 'flex-start',
+    color: COLORS.green,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1,
+    marginTop: 9,
+  },
+
+  detailValue: {
+    alignSelf: 'flex-start',
+    color: COLORS.text,
+    fontSize: 12,
+    marginTop: 3,
   },
 
   closeModalButton: {
-    backgroundColor: C.green,
-    borderRadius: 7,
-    padding: 14,
+    width: '100%',
     alignItems: 'center',
+    backgroundColor: COLORS.green,
+    borderRadius: 10,
+    padding: 13,
     marginTop: 20,
   },
 
   closeModalText: {
-    color: C.background,
-    fontSize: 10,
+    color: COLORS.background,
+    fontSize: 12,
     fontWeight: '900',
-    letterSpacing: 1,
   },
-
 });
